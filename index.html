@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCP Tool Oven</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@300;400;600;700;800&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#0a0a12;--surface:#12121e;--card:#1a1a2e;--border:#2a2a4a;--text:#e0e0f0;--muted:#8888aa;--accent:#ff6b9d;--cyan:#00f0ff;--green:#00ff87;--yellow:#ffd700;--purple:#b388ff;--orange:#ff8a50;--pink:#ff6b9d;--glow:0 0 30px rgba(255,107,157,.15)}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at 20% 50%,rgba(255,107,157,.04) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(0,240,255,.03) 0%,transparent 50%);pointer-events:none;z-index:0}
+  .container{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:2rem 1.5rem}
+  header{text-align:center;padding:3rem 0 2rem}
+  .logo{font-family:'JetBrains Mono',monospace;font-size:3.5rem;font-weight:800;background:linear-gradient(135deg,var(--pink),var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-2px;line-height:1}
+  .logo-sub{font-size:.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:.4em;text-transform:uppercase;margin-top:.5rem}
+  .subtitle{color:var(--muted);font-size:.9rem;margin-top:.8rem;max-width:500px;margin-inline:auto;line-height:1.5}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,107,157,.1);border:1px solid rgba(255,107,157,.2);border-radius:20px;padding:.3rem 1rem;font-size:.7rem;font-family:'JetBrains Mono',monospace;color:var(--pink);margin-bottom:1rem}
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem;margin:2rem 0}
+  .tool-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;transition:.3s;cursor:pointer;position:relative;overflow:hidden}
+  .tool-card:hover{transform:translateY(-3px);border-color:rgba(255,107,157,.3);box-shadow:var(--glow)}
+  .tool-card .tool-icon{font-size:1.8rem;margin-bottom:.5rem}
+  .tool-card .tool-name{font-family:'JetBrains Mono',monospace;font-size:.85rem;font-weight:700;margin-bottom:.2rem}
+  .tool-card .tool-desc{font-size:.75rem;color:var(--muted);line-height:1.4;margin-bottom:.6rem}
+  .tool-card .tool-meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem}
+  .tool-card .tool-meta span{font-size:.6rem;font-family:'JetBrains Mono',monospace;padding:.15rem .4rem;border-radius:4px;background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--muted)}
+  .tool-card .tool-input{font-size:.65rem;font-family:'JetBrains Mono',monospace;color:var(--muted);padding:.4rem;background:rgba(0,0,0,.3);border-radius:6px;margin-bottom:.6rem;display:none}
+  .tool-card .tool-input.show{display:block}
+  .tool-card .tool-input input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:4px;padding:.3rem .5rem;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.65rem;outline:none;margin-top:.2rem}
+  .tool-card .tool-input input:focus{border-color:var(--cyan)}
+  .tool-card .btn{display:inline-flex;align-items:center;gap:6px;padding:.35rem .8rem;border-radius:6px;border:none;font-family:'JetBrains Mono',monospace;font-size:.65rem;font-weight:600;cursor:pointer;transition:.2s;background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;text-transform:uppercase;letter-spacing:.05em}
+  .tool-card .btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(255,107,157,.3)}
+  .tool-card .btn:active{transform:scale(.97)}
+  .tool-card .btn.sec{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .tool-card .btn.sec:hover{border-color:var(--cyan);color:var(--cyan)}
+  .tool-result{font-size:.7rem;font-family:'JetBrains Mono',monospace;padding:.5rem;border-radius:6px;background:rgba(0,0,0,.4);margin-top:.5rem;min-height:2rem;word-break:break-word;display:none;border:1px solid transparent;line-height:1.4;max-height:120px;overflow-y:auto}
+  .tool-result.show{display:block}
+  .tool-result .label{color:var(--muted);font-size:.55rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.2rem;display:flex;align-items:center;gap:4px}
+  .tool-result .label .spinner{width:10px;height:10px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:spin .6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .tool-result .value{color:var(--cyan)}
+  .tool-result .value.green{color:var(--green)}
+  .tool-result .value.yellow{color:var(--yellow)}
+  .tool-result .value.pink{color:var(--pink)}
+  .tool-result .value.purple{color:var(--purple)}
+  .tool-result .value.orange{color:var(--orange)}
+  .section-title{font-family:'JetBrains Mono',monospace;font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.15em;margin:2rem 0 1rem;display:flex;align-items:center;gap:.5rem}
+  .section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+  .server-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin:2rem 0}
+  .server-panel .sp-title{font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:6px}
+  .server-panel .sp-title .status{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+  .server-panel pre{background:rgba(0,0,0,.4);padding:.8rem;border-radius:8px;font-size:.65rem;font-family:'JetBrains Mono',monospace;color:var(--muted);overflow-x:auto;line-height:1.5;margin-bottom:.5rem}
+  .server-panel .sp-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+  .server-panel .sp-row .btn{text-transform:none;letter-spacing:0;font-size:.6rem}
+  .footer{text-align:center;padding:2rem 0;color:var(--muted);font-size:.65rem;font-family:'JetBrains Mono',monospace}
+  .footer a{color:var(--cyan);text-decoration:none}
+  .footer a:hover{text-decoration:underline}
+  .toast{position:fixed;bottom:2rem;right:2rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.6rem 1rem;font-size:.7rem;font-family:'JetBrains Mono',monospace;color:var(--text);opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;z-index:100}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast .emoji{margin-right:5px}
+  @media(max-width:600px){.tool-grid{grid-template-columns:1fr}.logo{font-size:2.5rem}header{padding:2rem 0 1rem}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+  <header>
+    <div class="badge"><span class="dot"></span> MCP SERVER v1.2 — 8 TOOLS ONLINE</div>
+    <div class="logo">MCP Tool Oven</div>
+    <div class="logo-sub">Model Context Protocol · Fun Edition</div>
+    <p class="subtitle">A showcase of MCP server tools running over the Model Context Protocol. Each tool has a name, description, input schema, and produces structured JSON output. Click any tool to try it.</p>
+  </header>
+
+  <div class="section-title">🔥 Tools</div>
+
+  <div class="tool-grid" id="toolGrid"></div>
+
+  <div class="server-panel">
+    <div class="sp-title"><span class="status"></span> MCP Server Info</div>
+    <pre>{
+  "server": "tool-oven-mcp",
+  "protocol": "model-context-protocol",
+  "version": "1.2.0",
+  "capabilities": {
+    "tools": { "listChanged": true },
+    "resources": { "subscribe": true }
+  },
+  "tools": 8,
+  "status": "online"
+}</pre>
+    <div class="sp-row">
+      <button class="btn sec" onclick="callAllTools()">▶ Call All Tools</button>
+      <button class="btn sec" onclick="resetAll()">↺ Reset All</button>
+      <button class="btn sec" onclick="downloadServer()">⬇ Download MCP Server</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    Built with 🔥 for the MCP protocol &middot; <a href="https://modelcontextprotocol.io" target="_blank">modelcontextprotocol.io</a> &middot; <a href="https://github.com/Rashmi-Belimagga-Manjunath/mcp-tool-oven" target="_blank">GitHub</a>
+  </div>
+</div>
+
+<script>
+const tools = [
+  {
+    icon: "😂",
+    name: "tell_joke",
+    desc: "Returns a random dad joke from the icanhazdadjoke API. No input required. Pure comedy.",
+    meta: ["no-input", "idempotent"],
+    color: "yellow",
+    call: async () => {
+      const r = await fetch("https://icanhazdadjoke.com/", { headers: { Accept: "application/json" } });
+      const d = await r.json();
+      return { joke: d.joke, id: d.id, status: d.status };
+    }
+  },
+  {
+    icon: "🐱",
+    name: "cat_fact",
+    desc: "Summons a random cat fact from the catfacts API. May cause sudden urges to adopt a cat.",
+    meta: ["no-input", "idempotent"],
+    color: "orange",
+    call: async () => {
+      const r = await fetch("https://catfact.ninja/fact");
+      const d = await r.json();
+      return { fact: d.fact, length: d.length };
+    }
+  },
+  {
+    icon: "🎨",
+    name: "generate_palette",
+    desc: "Generates a harmonious 5-colour palette based on a hex seed. Leave blank for random.",
+    meta: ["needs-input"],
+    color: "purple",
+    input: { label: "Seed colour (hex)", placeholder: "#ff6b9d or leave blank" },
+    call: async (seed) => {
+      const base = seed || ["#ff6b9d","#00f0ff","#b388ff","#00ff87","#ffd700","#ff8a50","#ff6b9d","#7c3aed"][Math.floor(Math.random()*8)];
+      const r = await fetch(`https://www.thecolorapi.com/scheme?hex=${base.replace('#','')}&mode=analogic&count=5`);
+      const d = await r.json();
+      return { seed: base, palette: d.colors.map(c => ({ hex: c.hex.value, name: c.name.value, rgb: c.rgb.value })) };
+    }
+  },
+  {
+    icon: "💬",
+    name: "inspire_me",
+    desc: "Fetches a random inspirational quote from quotable.io. Motivational speech optional.",
+    meta: ["no-input", "idempotent"],
+    color: "green",
+    call: async () => {
+      const r = await fetch("https://api.quotable.io/random");
+      const d = await r.json();
+      return { quote: d.content, author: d.author, tags: d.tags };
+    }
+  },
+  {
+    icon: "🎲",
+    name: "roll_dice",
+    desc: "Rolls polyhedral dice. Supports d4, d6, d8, d10, d12, d20, d100. Default: d20.",
+    meta: ["needs-input"],
+    color: "pink",
+    input: { label: "Dice formula (e.g. 2d6, d20, 3d8+2)", placeholder: "d20" },
+    call: async (formula) => {
+      const m = formula?.match(/^(\d*)d(\d+)(?:\+(\d+))?$/i);
+      const count = m ? parseInt(m[1] || "1") : 1;
+      const sides = m ? parseInt(m[2]) : 20;
+      const mod = m ? parseInt(m[3] || "0") : 0;
+      if (count > 100) return { error: "Maximum 100 dice" };
+      const rolls = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
+      const total = rolls.reduce((a, b) => a + b, 0) + mod;
+      return { formula: `${count}d${sides}${mod ? '+' + mod : ''}`, rolls, total, modifier: mod };
+    }
+  },
+  {
+    icon: "🪙",
+    name: "flip_coin",
+    desc: "Flips a fair coin. 50/50 odds. Unless you're wearing your lucky socks.",
+    meta: ["no-input", "idempotent"],
+    color: "yellow",
+    call: async () => {
+      const result = Math.random() < 0.5 ? "heads" : "tails";
+      return { outcome: result, flip: Math.random().toString(36).slice(2,8) };
+    }
+  },
+  {
+    icon: "🧠",
+    name: "get_advice",
+    desc: "Returns a random piece of advice from adviceslip.com. May or may not change your life.",
+    meta: ["no-input", "idempotent"],
+    color: "cyan",
+    call: async () => {
+      const r = await fetch("https://api.adviceslip.com/advice");
+      const d = await r.json();
+      return { advice: d.slip.advice, id: d.slip.id };
+    }
+  },
+  {
+    icon: "✨",
+    name: "generate_username",
+    desc: "Generates a random quirky username. Optional theme word for context. Ends with a number.",
+    meta: ["needs-input"],
+    color: "purple",
+    input: { label: "Theme word (optional)", placeholder: "cake, mcp, pixel..." },
+    call: async (theme) => {
+      const prefixes = ["mcp","cake","pixel","cyber","neo","quantum","astro","flux","nova","echo","void","spark","glitch","drift","ember","frost","raven","sage","storm","wisp"];
+      const suffixes = ["smith","bot","fox","byte","dash","wave","bee","kit","pop","zen","fly","hub","bug","paw","sky","dew","ray","fig","owl","elm"];
+      const p = theme || prefixes[Math.floor(Math.random() * prefixes.length)];
+      const s = suffixes[Math.floor(Math.random() * suffixes.length)];
+      const n = Math.floor(Math.random() * 9000) + 1000;
+      return { username: `${p}_${s}_${n}`, prefix: p, suffix: s, number: n };
+    }
+  }
+];
+
+function renderTools() {
+  const grid = document.getElementById("toolGrid");
+  grid.innerHTML = tools.map((t, i) => `
+    <div class="tool-card" data-index="${i}">
+      <div class="tool-icon">${t.icon}</div>
+      <div class="tool-name" style="color:var(--${t.color})">${t.name}</div>
+      <div class="tool-desc">${t.desc}</div>
+      <div class="tool-meta">${t.meta.map(m => `<span>${m}</span>`).join('')}</div>
+      ${t.input ? `
+      <div class="tool-input show" id="input_${i}">
+        <div style="color:var(--muted);font-size:.55rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.15rem">Input Schema</div>
+        <input type="text" id="inp_${i}" placeholder="${t.input.placeholder}" onkeydown="if(event.key==='Enter')callTool(${i})">
+      </div>` : ''}
+      <button class="btn" onclick="callTool(${i})">⚡ Use Tool</button>
+      <div class="tool-result" id="result_${i}"></div>
+    </div>
+  `).join('');
+}
+
+async function callTool(i) {
+  const t = tools[i];
+  const res = document.getElementById(`result_${i}`);
+  res.className = "tool-result show";
+  res.innerHTML = `<div class="label"><span class="spinner"></span> Calling ${t.name}...</div>`;
+  try {
+    const input = t.input ? document.getElementById(`inp_${i}`)?.value || "" : "";
+    const data = await t.call(input);
+    res.innerHTML = `<div class="label">✅ Result</div><div class="value ${t.color}">${JSON.stringify(data, null, 2)}</div>`;
+  } catch (e) {
+    res.innerHTML = `<div class="label" style="color:var(--pink)">❌ Error</div><div class="value" style="color:var(--pink)">${e.message}</div>`;
+  }
+}
+
+async function callAllTools() {
+  for (let i = 0; i < tools.length; i++) await callTool(i);
+  showToast("🔥 All 8 tools called!");
+}
+
+function resetAll() {
+  tools.forEach((_, i) => {
+    const el = document.getElementById(`result_${i}`);
+    if (el) { el.className = "tool-result"; el.innerHTML = ""; }
+    const inp = document.getElementById(`inp_${i}`);
+    if (inp) inp.value = "";
+  });
+  showToast("↺ Reset complete");
+}
+
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.innerHTML = `<span class="emoji">⚡</span> ${msg}`;
+  t.className = "toast show";
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.className = "toast", 2500);
+}
+
+function downloadServer() {
+  const code = `// MCP Tool Oven Server — run with: node server.js
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+
+const server = new Server({ name: "tool-oven-mcp", version: "1.2.0" }, {
+  capabilities: { tools: {} },
+});
+
+const TOOLS = [
+  {
+    name: "tell_joke",
+    description: "Returns a random dad joke.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "cat_fact",
+    description: "Returns a random cat fact.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "generate_palette",
+    description: "Generates a 5-colour palette from a hex seed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        seed: { type: "string", description: "Hex colour seed (e.g. #ff6b9d)" },
+      },
+    },
+  },
+  {
+    name: "inspire_me",
+    description: "Fetches a random inspirational quote.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "roll_dice",
+    description: "Rolls polyhedral dice. Supports d4, d6, d8, d10, d12, d20, d100.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        formula: { type: "string", description: "Dice formula (e.g. 2d6, d20, 3d8+2)" },
+      },
+    },
+  },
+  {
+    name: "flip_coin",
+    description: "Flips a fair coin.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "get_advice",
+    description: "Returns a random piece of advice.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "generate_username",
+    description: "Generates a random username.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        theme: { type: "string", description: "Optional theme word" },
+      },
+    },
+  },
+];
+
+server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const { name, arguments: args } = request.params;
+  let result;
+  switch (name) {
+    case "tell_joke": {
+      const res = await fetch("https://icanhazdadjoke.com/", {
+        headers: { Accept: "application/json" },
+      });
+      const d = await res.json();
+      result = { content: [{ type: "text", text: d.joke }] };
+      break;
+    }
+    case "cat_fact": {
+      const res = await fetch("https://catfact.ninja/fact");
+      const d = await res.json();
+      result = { content: [{ type: "text", text: d.fact }] };
+      break;
+    }
+    case "generate_palette": {
+      const seed = args?.seed || "#ff6b9d";
+      const res = await fetch(
+        \`https://www.thecolorapi.com/scheme?hex=\${seed.replace("#", "")}&mode=analogic&count=5\`
+      );
+      const d = await res.json();
+      const palette = d.colors.map((c) => c.hex.value);
+      result = { content: [{ type: "text", text: JSON.stringify(palette) }] };
+      break;
+    }
+    case "inspire_me": {
+      const res = await fetch("https://api.quotable.io/random");
+      const d = await res.json();
+      result = { content: [{ type: "text", text: \`"\${d.content}" — \${d.author}\` }] };
+      break;
+    }
+    case "roll_dice": {
+      const formula = args?.formula || "d20";
+      const m = formula.match(/^(\\d*)d(\\d+)(?:\\+(\\d+))?$/i);
+      const count = m ? parseInt(m[1] || "1") : 1;
+      const sides = m ? parseInt(m[2]) : 20;
+      const mod = m ? parseInt(m[3] || "0") : 0;
+      const rolls = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
+      const total = rolls.reduce((a, b) => a + b, 0) + mod;
+      result = {
+        content: [{ type: "text", text: \`Rolled \${formula}: [\${rolls.join(", ")}] = \${total}\` }],
+      };
+      break;
+    }
+    case "flip_coin": {
+      const outcome = Math.random() < 0.5 ? "heads" : "tails";
+      result = { content: [{ type: "text", text: outcome }] };
+      break;
+    }
+    case "get_advice": {
+      const res = await fetch("https://api.adviceslip.com/advice");
+      const d = await res.json();
+      result = { content: [{ type: "text", text: d.slip.advice }] };
+      break;
+    }
+    case "generate_username": {
+      const prefixes = ["mcp","cyber","neo","quantum","astro","flux","nova","echo","void","spark"];
+      const suffixes = ["bot","fox","byte","dash","wave","bee","kit","pop","zen","fly"];
+      const theme = args?.theme || prefixes[Math.floor(Math.random() * prefixes.length)];
+      const s = suffixes[Math.floor(Math.random() * suffixes.length)];
+      const n = Math.floor(Math.random() * 9000) + 1000;
+      result = { content: [{ type: "text", text: \`\${theme}_\${s}_\${n}\` }] };
+      break;
+    }
+    default:
+      throw new Error(\`Unknown tool: \${name}\`);
+  }
+  return result;
+});
+
+const transport = new StdioServerTransport();
+await server.connect(transport);`;
+
+  const blob = new Blob([code], { type: "text/javascript" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "mcp-server.js";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("⬇ Server file downloaded!");
+}
+
+renderTools();
+</script>
+</body>
+</html>
